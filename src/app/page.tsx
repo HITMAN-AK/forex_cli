@@ -1,95 +1,116 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
+import { useState, useEffect } from "react";
+import { useInView } from "react-intersection-observer";
+import Livechartpage from "../components/Livechartpage";
+import Predictionpage from "../components/Predictionpage";
+import Historypage from "../components/Historypage";
+import Navigation from "../components/Navigation";
+import Loading from "../components/Loading";
+import { useRouter } from "next/navigation";
+import axios from "axios";
 
 export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>src/app/page.tsx</code>.
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const [activeSection, setActiveSection] = useState("");
+  const [load, setload] = useState<boolean>(false);
+  const router = useRouter();
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
 
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+  interface HistoryItem {
+    date: string;
+    open_at: string;
+    close_at: string;
+    open_time: string;
+    close_time: string;
+    predicted_trend: string;
+    actual_trend: string;
+  }
+  const [historydata, sethistorydata] = useState<HistoryItem[]>([]);
+
+  const { ref: liveRef, inView: liveInView } = useInView({ threshold: 0.6 });
+  const { ref: predRef, inView: predInView } = useInView({ threshold: 0.6 });
+  const { ref: histRef, inView: histInView } = useInView({ threshold: 0.6 });
+
+  const history = async (): Promise<void> => {
+    const token = sessionStorage.getItem("token");
+    try {
+      setload(true);
+      const res = await axios.post(
+        `${process.env.NEXT_PUBLIC_BURL}/history`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+      sethistorydata(res.data);
+    } finally {
+      setload(false);
+    }
+  };
+
+  useEffect(() => {
+    history();
+  }, []);
+
+  useEffect(() => {
+    const checkauth = async (): Promise<void> => {
+      const token = sessionStorage.getItem("token");
+      if (!token) {
+        router.push("/login");
+        return;
+      }
+
+      try {
+        const res = await axios.post(
+          `${process.env.NEXT_PUBLIC_BURL}/protected`,
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (res.data?.status !== true) {
+          router.push("/login");
+        } else {
+          setAuthChecked(true);
+        }
+      } catch (err) {
+        router.push("/login");
+      }
+    };
+
+    checkauth();
+  }, [router]);
+
+  if (!authChecked) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loading />
+      </div>
+    );
+  }
+
+  if (liveInView && activeSection !== "lpg") setActiveSection("lpg");
+  else if (predInView && activeSection !== "ppg") setActiveSection("ppg");
+  else if (histInView && activeSection !== "hpg") setActiveSection("hpg");
+
+  return (
+    <>
+      <Navigation activeSection={activeSection} />
+      <div className="w-screen flex flex-col bg-[url('/images/background.png')] bg-cover bg-no-repeat bg-center bg-fixed min-h-screen pt-16 scroll-smooth">
+        <section id="lpg" ref={liveRef} className="min-h-screen scroll-mt-16">
+          <Livechartpage />
+        </section>
+        <section id="ppg" ref={predRef} className="min-h-screen scroll-mt-16">
+          <Predictionpage onPrediction={history} />
+        </section>
+        <section id="hpg" ref={histRef} className="min-h-screen scroll-mt-16">
+          {load ? <Loading /> : <Historypage historydata={historydata} />}
+        </section>
+      </div>
+    </>
   );
 }
