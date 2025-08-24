@@ -38,9 +38,9 @@ export default function Login() {
         setload(false);
         setemessage(message || "Login failed. Please try again.");
       }
-    } catch (error: any) {
+    } catch{
       setload(false);
-      setemessage(error.response?.data?.message || "Something went wrong.");
+      setemessage("Something went wrong.");
     } finally {
       setload(false);
     }
@@ -79,7 +79,7 @@ export default function Login() {
           </form>
           <div className="text-center mt-2 text-red-600">{emessage}</div>
           <p className="mt-4 text-center text-sm">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link href="/signup" className="text-red-500 hover:underline">
               Create New Account
             </Link>

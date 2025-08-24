@@ -77,7 +77,7 @@ export default function Home() {
         } else {
           setAuthChecked(true);
         }
-      } catch (err) {
+      } catch {
         router.push("/login");
       }
     };

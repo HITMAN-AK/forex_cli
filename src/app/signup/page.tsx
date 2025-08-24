@@ -48,9 +48,9 @@ export default function SignupPage() {
         setload(false);
         setemessage(message || "Signup failed. Please try again.");
       }
-    } catch (error: any) {
+    } catch  {
       setload(false);
-      setemessage(error.response?.data?.message || "Something went wrong.");
+      setemessage("Something went wrong.");
     } finally {
       setload(false);
     }
